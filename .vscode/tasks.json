@@ -4,9 +4,24 @@
 		{
 			"label": "Run Nonsense Filter Test",
 			"type": "shell",
-			"command": "node src/run-test.js",
+			"command": "npx ts-node src/run-test.ts",
 			"problemMatcher": [],
 			"group": "build"
+		},
+		{
+			"label": "Build TypeScript",
+			"type": "shell",
+			"command": "npm run build",
+			"problemMatcher": ["$tsc"],
+			"group": "build"
+		},
+		{
+			"label": "Start Dev Server",
+			"type": "shell",
+			"command": "npm run dev",
+			"problemMatcher": [],
+			"group": "build",
+			"isBackground": true
 		}
 	]
 }

@@ -11,7 +11,10 @@ const {
   wordToCharacterRatioFilter,
   dominantWordFilter,
   wordRepetitionFilter,
-  purePunctuationFilter
+  purePunctuationFilter,
+  shortTextLengthFilter,
+  detectLanguage,
+  getModelForLanguage
 } = require('./src/filters.js');
 
 const PORT = process.env.PORT || 3000;
@@ -24,15 +27,52 @@ const FILTERS = [
   { name: 'Word to Character Ratio Filter', func: wordToCharacterRatioFilter },
   { name: 'Dominant Word Filter', func: dominantWordFilter },
   { name: 'Word Repetition Filter', func: wordRepetitionFilter },
-  { name: 'Pure Punctuation Filter', func: purePunctuationFilter }
+  { name: 'Pure Punctuation Filter', func: purePunctuationFilter },
+  { name: 'Short Text Length Filter', func: shortTextLengthFilter }
 ];
 
 function testText(text) {
+  // Detect language first
+  const detectedLanguage = detectLanguage(text);
+  
+  // Get language name for display
+  // Handle formats like "EN", "FR or ES", "EN or ES or FR", or "XX"
+  let languageCode = detectedLanguage;
+  
+  if (detectedLanguage === 'XX') {
+    languageCode = 'Unknown';
+  } else if (typeof detectedLanguage === 'string' && detectedLanguage.includes(' or ')) {
+    // Convert "FR or ES" to "French or Spanish"
+    const langNames = {
+      'EN': 'English',
+      'ES': 'Spanish',
+      'FR': 'French'
+    };
+    languageCode = detectedLanguage.split(' or ').map(code => langNames[code.trim()] || code.trim()).join(' or ');
+  } else {
+    // Single language code
+    if (detectedLanguage === 'EN') languageCode = 'English';
+    else if (detectedLanguage === 'ES') languageCode = 'Spanish';
+    else if (detectedLanguage === 'FR') languageCode = 'French';
+    else languageCode = 'Unknown';
+  }
+  
+  // Get the appropriate model for the detected language
+  const languageModel = getModelForLanguage(detectedLanguage);
+  
   const flaggedBy = [];
   
   for (const filter of FILTERS) {
     try {
-      if (filter.func(text)) {
+      // Use language-specific model for trigram filter
+      let shouldFilter = false;
+      if (filter.name === 'Trigram Filter') {
+        shouldFilter = filter.func(text, { model: languageModel });
+      } else {
+        shouldFilter = filter.func(text);
+      }
+      
+      if (shouldFilter) {
         let details = '';
         
         // Add specific details for certain filters
@@ -111,6 +151,7 @@ function testText(text) {
   }
   
   return {
+    language: languageCode, // Language name: English, Spanish, French, or Unknown
     isNonsense: flaggedBy.length > 0,
     flaggedBy: flaggedBy
   };
@@ -188,7 +229,9 @@ const server = http.createServer((req, res) => {
       req.on('end', () => {
         try {
           const { text } = JSON.parse(body);
-          const result = testText(text);
+          // Ensure text is a string
+          const textToTest = typeof text === 'string' ? text : String(text || '');
+          const result = testText(textToTest);
           
           res.writeHead(200, { 
             'Content-Type': 'application/json',
@@ -230,6 +273,7 @@ const server = http.createServer((req, res) => {
                 rowNumber: textObj.rowNumber,
                 isNonsense: result.isNonsense,
                 flaggedBy: result.flaggedBy,
+                language: result.language || 'Unknown',
                 error: null
               };
             } catch (error) {
@@ -238,6 +282,7 @@ const server = http.createServer((req, res) => {
                 rowNumber: textObj.rowNumber,
                 isNonsense: false,
                 flaggedBy: [],
+                language: 'Unknown',
                 error: 'Failed to test text'
               };
             }

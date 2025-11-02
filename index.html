@@ -9,18 +9,18 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://nonsense-text-filter.vercel.app/">
     <meta property="og:title" content="Nonsense Text Filter Terminal">
-    <meta property="og:description" content="Advanced AI-powered system for detecting nonsense text using 7 different filters including trigram language models. Analyze individual texts or bulk process CSV files.">
+    <meta property="og:description" content="Advanced AI-powered system for detecting nonsense text using 8 different filters including trigram language models. Analyze individual texts or bulk process CSV files.">
     <meta property="og:image" content="https://nonsense-text-filter.vercel.app/og-image.png">
     
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image">
     <meta property="twitter:url" content="https://nonsense-text-filter.vercel.app/">
     <meta property="twitter:title" content="Nonsense Text Filter Terminal">
-    <meta property="twitter:description" content="Advanced AI-powered system for detecting nonsense text using 7 different filters including trigram language models. Analyze individual texts or bulk process CSV files.">
+    <meta property="twitter:description" content="Advanced AI-powered system for detecting nonsense text using 8 different filters including trigram language models. Analyze individual texts or bulk process CSV files.">
     <meta property="twitter:image" content="https://nonsense-text-filter.vercel.app/og-image.png">
     
     <!-- Additional meta tags -->
-    <meta name="description" content="Advanced AI-powered system for detecting nonsense text using 7 different filters including trigram language models. Analyze individual texts or bulk process CSV files.">
+    <meta name="description" content="Advanced AI-powered system for detecting nonsense text using 8 different filters including trigram language models. Analyze individual texts or bulk process CSV files.">
     <meta name="keywords" content="text analysis, nonsense detection, language model, trigram, text filter, CSV analysis, AI">
     <meta name="author" content="Erlend Klouman Høiner">
     
@@ -199,7 +199,7 @@
     <div class="terminal" id="terminal">
         <div class="header">
             <div class="header-title">WEWILLWRITE NO NONSENSE TERMINAL</div>
-            <div class="header-subtitle">Version 3.0</div>
+            <div class="header-subtitle">Version 4.0</div>
             <div class="header-description">
                 Type any text and press ENTER to test it against the nonsense filters.<br>
                 Type 'clear' to clear the terminal or 'help' for more information.
@@ -425,7 +425,8 @@
                                     rowNumber: textObj.rowNumber,
                                     isNonsense: false,
                                     error: result.error,
-                                    flaggedBy: []
+                                    flaggedBy: [],
+                                    language: result.language || 'Unknown'
                                 });
                                 okCount++;
                             } else if (result.isNonsense) {
@@ -434,7 +435,8 @@
                                     rowNumber: textObj.rowNumber,
                                     isNonsense: true,
                                     error: null,
-                                    flaggedBy: result.flaggedBy
+                                    flaggedBy: result.flaggedBy,
+                                    language: result.language || 'Unknown'
                                 });
                                 nonsenseCount++;
                             } else {
@@ -443,7 +445,8 @@
                                     rowNumber: textObj.rowNumber,
                                     isNonsense: false,
                                     error: null,
-                                    flaggedBy: []
+                                    flaggedBy: [],
+                                    language: result.language || 'Unknown'
                                 });
                                 okCount++;
                             }
@@ -453,7 +456,8 @@
                                 rowNumber: textObj.rowNumber,
                                 isNonsense: false,
                                 error: 'Failed to test text',
-                                flaggedBy: []
+                                flaggedBy: [],
+                                    language: 'Unknown'
                             });
                             okCount++;
                         }
@@ -503,11 +507,12 @@
                 if (flaggedResults.length === 0) {
                     addOutput('No texts were flagged as nonsense!');
                 } else {
-                    for (let i = 0; i < flaggedResults.length; i++) {
-                        const result = flaggedResults[i];
-                        addOutput(`<span class="help-text">[${result.rowNumber}]</span> ${result.text}`, 'prompt');
-                        addOutput(`NONSENSE - Flagged by: ${result.flaggedBy.map(f => f.name).join(', ')}`, 'response-nonsense');
-                        addOutput('');
+                for (let i = 0; i < flaggedResults.length; i++) {
+                    const result = flaggedResults[i];
+                    const langCode = result.language || 'Unknown';
+                    addOutput(`<span class="help-text">[${result.rowNumber}]</span> ${result.text}`, 'prompt');
+                    addOutput(`${langCode} NONSENSE - Flagged by: ${result.flaggedBy.map(f => f.name).join(', ')}`, 'response-nonsense');
+                    addOutput('');
                         
                         // Add a small delay every 10 items to keep interface responsive
                         if (i > 0 && i % 10 === 0) {
@@ -518,14 +523,15 @@
             } else if (choice === 'a') {
                 for (let i = 0; i < results.length; i++) {
                     const result = results[i];
+                    const langCode = result.language || 'Unknown';
                     addOutput(`<span class="help-text">[${result.rowNumber}]</span> ${result.text}`, 'prompt');
                     
                     if (result.error) {
                         addOutput(`Error: ${result.error}`, 'response-nonsense');
                     } else if (result.isNonsense) {
-                        addOutput(`NONSENSE - Flagged by: ${result.flaggedBy.map(f => f.name).join(', ')}`, 'response-nonsense');
+                        addOutput(`${langCode} NONSENSE - Flagged by: ${result.flaggedBy.map(f => f.name).join(', ')}`, 'response-nonsense');
                     } else {
-                        addOutput('OK', 'response-ok');
+                        addOutput(`${langCode} OK`, 'response-ok');
                     }
                     addOutput('');
                     
@@ -608,6 +614,7 @@
                 addOutput('- Dominant Word Filter', 'help-text');
                 addOutput('- Word Repetition Filter', 'help-text');
                 addOutput('- Pure Punctuation Filter', 'help-text');
+                addOutput('- Short Text Length Filter', 'help-text');
                 return;
             }
             
@@ -615,10 +622,13 @@
             testText(input).then(result => {
                 if (result.error) {
                     addOutput(`Error: ${result.error}`, 'response-nonsense');
-                } else if (result.isNonsense) {
-                    addOutput(`NONSENSE - Flagged by: ${result.flaggedBy.map(f => f.name).join(', ')}`, 'response-nonsense');
                 } else {
-                    addOutput('OK', 'response-ok');
+                    const langCode = result.language || 'Unknown';
+                    if (result.isNonsense) {
+                        addOutput(`${langCode} NONSENSE - Flagged by: ${result.flaggedBy.map(f => f.name).join(', ')}`, 'response-nonsense');
+                    } else {
+                        addOutput(`${langCode} OK`, 'response-ok');
+                    }
                 }
                 
                 addOutput(''); // Empty line for spacing

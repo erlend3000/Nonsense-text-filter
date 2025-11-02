@@ -2,7 +2,7 @@ NONSENSE TEXT FILTER - WEB INTERFACE
 =====================================
 
 Dette prosjektet er et system for å filtrere ut nonsens-tekster ved hjelp av 
-7 forskjellige filtre og en trigram-basert språkmodell.
+8 forskjellige filtre og en trigram-basert språkmodell.
 
 SYSTEMKRAV
 ----------
@@ -15,7 +15,7 @@ OPPSTART AV INTERFACET
 1. Åpne Terminal/Kommandolinje
 
 2. Naviger til prosjektmappen:
-   cd "/Users/erlendkloumanhoiner/Desktop/Programmering/Nonsense texts filter/Nonsense filer v3"
+   cd "/Users/erlendkloumanhoiner/Desktop/Programmering/Nonsense texts filter/Nonsense filter v4"
 
 3. Start serveren:
    node server.js
@@ -49,7 +49,7 @@ pkill -f "node server.js"
 FILTERENE SOM BRUKES
 --------------------
 
-Systemet bruker 7 forskjellige filtre for å oppdage nonsens-tekster:
+Systemet bruker 8 forskjellige filtre for å oppdage nonsens-tekster:
 
 1. Trigram Filter (språkmodell)
 2. Dominant Character Filter
@@ -58,6 +58,7 @@ Systemet bruker 7 forskjellige filtre for å oppdage nonsens-tekster:
 5. Dominant Word Filter
 6. Word Repetition Filter
 7. Pure Punctuation Filter
+8. Short Text Length Filter
 
 TEKNISKE DETALJER
 -----------------
